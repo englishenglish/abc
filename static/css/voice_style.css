@@ -1,0 +1,101 @@
+/* 使用 Inter 字体 */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+html, body {
+    font-family: 'Inter', sans-serif;
+    scroll-behavior: smooth;
+}
+
+/* 自定义滚动条 */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+/* Chart.js 响应式修复 */
+.chart-container {
+    position: relative;
+    height: 300px;
+    width: 100%;
+}
+
+.radar-chart-container {
+    position: relative;
+    height: 450px;
+    width: 100%;
+}
+
+/* 导航链接样式 */
+.nav-link {
+    transition: all 0.2s ease;
+}
+
+.nav-link:hover {
+    background-color: rgba(55, 65, 81, 1);
+    color: white;
+}
+
+/* 详情项样式 */
+.detail-item {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+/* 模态框动画 */
+#modal, #modal-competitor {
+    transition: opacity 0.3s ease;
+}
+
+/* 旋转动画 */
+.rotate-180 {
+    transform: rotate(180deg);
+}
+
+/* 表单字段样式 */
+.form-field {
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.filter-input {
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* 表格行悬停效果 */
+tbody tr {
+    transition: background-color 0.2s ease;
+}
+
+/* 按钮悬停效果 */
+button {
+    transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+button:active {
+    transform: scale(0.98);
+}
+
+/* 音频播放器样式 */
+audio {
+    border-radius: 0.5rem;
+    background: #f9fafb;
+}
+
+/* 响应式设计增强 */
+@media (max-width: 768px) {
+    .chart-container {
+        height: 250px;
+    }
+
+    .radar-chart-container {
+        height: 350px;
+    }
+}

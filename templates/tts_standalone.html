@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>语音合成市场监控</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tts_style.css') }}">
+
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: transparent;
+        }
+        #app {
+            padding: 1rem;
+            min-height: 100vh;
+            background: white;
+            border-radius: 0.5rem;
+        }
+        .standalone-only {
+            display: none !important;
+        }
+        .embedded-only {
+            display: block !important;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+
+        <h1 class="text-2xl font-bold mb-4 text-gray-800 standalone-only">🗣️ 语音合成行业动态监控后台</h1>
+        <h1 class="text-xl font-bold mb-4 text-gray-800 embedded-only">🗣️ 语音合成行业监控</h1>
+
+        <div class="flex space-x-4 mb-6">
+            <button onclick="window.changeView('dashboard')" id="btn-dashboard"
+                    class="px-6 py-3 text-lg font-semibold bg-indigo-600 text-white rounded-xl shadow-lg hover:bg-indigo-700 transition duration-150">
+                看板视图
+            </button>
+<!--            <button onclick="window.changeView('admin')" id="btn-admin"-->
+<!--                    class="px-6 py-3 text-lg font-semibold bg-gray-200 text-gray-700 rounded-xl hover:bg-gray-300 transition duration-150">-->
+<!--                数据管理后台-->
+<!--            </button>-->
+        </div>
+
+        <!-- Dashboard View -->
+        <div id="dashboard-view" class="chart-container p-6">
+            <h2 class="text-xl font-semibold mb-4 text-gray-800">一级领域市场气泡图</h2>
+            <div class="flex justify-between items-center text-sm mb-4 p-3 bg-gray-50 rounded-lg">
+                <div class="flex items-center space-x-4">
+                    <span class="font-medium text-gray-600">领先性:</span>
+                    <div class="flex items-center"><span class="w-4 h-4 rounded-full leading-领先 mr-2 border border-gray-300"></span>领先</div>
+                    <div class="flex items-center"><span class="w-4 h-4 rounded-full leading-持平 mr-2 border border-gray-300"></span>持平</div>
+                    <div class="flex items-center"><span class="w-4 h-4 rounded-full leading-落后 mr-2 border border-gray-300"></span>落后</div>
+                </div>
+                <div class="text-gray-600">气泡大小 = 音库资源储备量</div>
+            </div>
+
+            <div id="bubble-chart" class="w-full h-[500px] relative">
+                <div class="absolute bottom-0 left-0 w-full text-center py-2 text-sm text-gray-500">市场规模</div>
+                <div class="absolute top-1/2 left-0 transform -translate-y-1/2 -rotate-90 origin-left text-sm text-gray-500">市场增长率</div>
+            </div>
+            <div id="loading-dashboard" class="text-center text-gray-500 py-10" style="display: none;">正在加载数据...</div>
+        </div>
+
+        <!-- Admin View -->
+        <div id="admin-view" class="chart-container p-6" style="display: none;">
+            <h2 class="text-xl font-semibold mb-4 text-gray-800">二级应用领域数据管理</h2>
+            <div id="admin-content">
+                <!-- Data will be loaded here -->
+            </div>
+            <div id="loading-admin" class="text-center text-gray-500 py-10" style="display: none;">正在加载数据...</div>
+        </div>
+    </div>
+
+    <!-- Detail Modal -->
+    <div id="detail-modal" class="fixed inset-0 bg-gray-600 bg-opacity-75 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-y-auto p-8">
+            <div class="flex justify-between items-start mb-6">
+                <h3 class="text-3xl font-bold text-gray-800" id="modal-title">一级领域详情</h3>
+                <button onclick="window.hideModal('detail-modal')"
+                        class="text-gray-400 hover:text-gray-600 text-2xl font-semibold">&times;
+                </button>
+            </div>
+            <div id="modal-content" class="space-y-8">
+                <!-- Secondary field details will be injected here -->
+            </div>
+            <div id="audio-player-container" class="mt-4 p-3 border rounded-lg hidden">
+                <p class="font-medium text-sm text-gray-600">当前播放：<span id="audio-file-name"
+                                                                        class="font-semibold text-indigo-600"></span>
+                </p>
+                <audio id="audio-player" controls class="w-full mt-2"></audio>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Edit Modal -->
+    <div id="edit-modal" class="fixed inset-0 bg-gray-600 bg-opacity-75 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto p-8">
+            <div class="flex justify-between items-start mb-6">
+                <h3 class="text-2xl font-bold text-gray-800" id="edit-modal-title">编辑二级领域数据</h3>
+                <button type="button" onclick="window.hideModal('edit-modal')"
+                        class="text-gray-400 hover:text-gray-600 text-2xl font-semibold">&times;
+                </button>
+            </div>
+
+            <form id="edit-form" class="space-y-6">
+                <input type="hidden" id="edit-doc-id">
+                <input type="hidden" id="edit-primary-field">
+
+                <!-- 基础信息 -->
+                <div class="section-header">
+                    <h4 class="text-lg font-bold text-gray-800">基本信息</h4>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">一级领域</label>
+                        <input type="text"
+                               id="form-primaryField"
+                               list="primaryFieldList"
+                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border"
+                               required
+                               placeholder="请输入或选择一级领域">
+                        <datalist id="primaryFieldList">
+                            <!-- 选项将通过JavaScript动态生成 -->
+                        </datalist>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">二级领域名称</label>
+                        <input type="text" id="form-secondaryField" required
+                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">市场规模 (亿)</label>
+                        <input type="number" id="form-marketSize" required
+                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">市场增长率 (%)</label>
+                        <input type="number" id="form-growthRate" required
+                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">我方领先性评估</label>
+                        <select id="form-leadingStatus" required
+                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+                            <option value="领先">领先</option>
+                            <option value="持平">持平</option>
+                            <option value="落后">落后</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">音库资源储备量 (数量)</label>
+                        <input type="number" id="form-reserveQuantity" required
+                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">音库总时长 (小时)</label>
+                        <input type="number" id="form-reserveDuration" required
+                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+                    </div>
+                </div>
+
+                <!-- 用户需求 (支持文件描述) -->
+                <div class="section-header">
+                    <h4 class="text-lg font-bold text-gray-800">用户需求 (支持上传文件描述)</h4>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">用户需求/痛点</label>
+                    <textarea id="form-userDemand"
+                              class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border h-20"
+                              placeholder="填写具体需求和痛点"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">用户需求文件/链接描述 (如果涉及文件上传)</label>
+                    <input type="text" id="form-userDemandFileDescription"
+                           class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border"
+                           placeholder="描述用户上传的文件内容或提供链接">
+                </div>
+
+                <!-- 市场热门声音来源 (动态表单) -->
+                <div class="section-header flex justify-between items-center">
+                    <h4 class="text-lg font-bold text-gray-800">市场热门声音来源 (支持音频 Demo)</h4>
+                    <button type="button" onclick="window.addHotSource()"
+                            class="px-3 py-1 text-sm bg-indigo-500 text-white rounded-lg hover:bg-indigo-600 transition">
+                        + 添加声音来源
+                    </button>
+                </div>
+                <div id="hot-sources-container" class="space-y-4">
+                    <!-- Dynamic forms will be inserted here -->
+                </div>
+
+                <!-- 竞品布局 (动态表单) -->
+                <div class="section-header flex justify-between items-center">
+                    <h4 class="text-lg font-bold text-gray-800">竞品布局 (多条目管理)</h4>
+                    <button type="button" onclick="window.addCompetitor()"
+                            class="px-3 py-1 text-sm bg-indigo-500 text-white rounded-lg hover:bg-indigo-600 transition">
+                        + 添加竞品
+                    </button>
+                </div>
+                <div id="competitors-container" class="space-y-4">
+                    <!-- Dynamic forms will be inserted here -->
+                </div>
+
+                <!-- 数据管理 (支持文件描述) -->
+                <div class="section-header">
+                    <h4 class="text-lg font-bold text-gray-800">数据缺口与渠道</h4>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">是否有数据缺口</label>
+                        <select id="form-hasDataGap"
+                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+                            <option value="false">否</option>
+                            <option value="true">是</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">数据获取渠道 (多选，用逗号分隔)</label>
+                        <input type="text" id="form-acquisitionChannels"
+                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border"
+                               placeholder="供应商成品库, 开源数据集, 其他">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">数据集链接/描述</label>
+                    <input type="text" id="form-datasetLinks"
+                           class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border"
+                           placeholder="输入数据集的URL或简要描述">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">数据集文件描述 (如果涉及文件上传)</label>
+                    <input type="text" id="form-datasetLinksFileDescription"
+                           class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border"
+                           placeholder="描述数据集文件内容或提供链接">
+                </div>
+
+                <div class="pt-6 border-t mt-6 flex justify-end space-x-3">
+                    <button type="button" onclick="window.hideModal('edit-modal')"
+                            class="px-4 py-2 bg-gray-300 text-gray-800 rounded-lg hover:bg-gray-400">取消
+                    </button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">
+                        保存更新
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // 检测运行模式
+        const isEmbedded = window !== window.parent;
+
+        if (isEmbedded) {
+            document.querySelectorAll('.standalone-only').forEach(el => el.style.display = 'none');
+            document.querySelectorAll('.embedded-only').forEach(el => el.style.display = 'block');
+        } else {
+            document.querySelectorAll('.standalone-only').forEach(el => el.style.display = 'block');
+            document.querySelectorAll('.embedded-only').forEach(el => el.style.display = 'none');
+        }
+    </script>
+
+    <!-- 使用适配嵌入模式的 TTS JavaScript -->
+    <script src="{{ url_for('static', filename='js/tts_app_standalone.js') }}"></script>
+</body>
+</html>

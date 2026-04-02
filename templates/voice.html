@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>语音合成全景分析平台</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Chart.js 用于图表 -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <script>
+        // 如果 Chart.js 加载失败，尝试备用 CDN
+        if (typeof Chart === 'undefined') {
+            console.log('Chart.js 加载失败，尝试备用 CDN...');
+            var script = document.createElement('script');
+            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js';
+            script.onload = function () {
+                console.log('Chart.js 从备用 CDN 加载成功');
+                // 重新初始化应用
+                if (window.app && window.app.init) {
+                    setTimeout(() => {
+                        window.app.init();
+                    }, 100);
+                }
+            };
+            script.onerror = function () {
+                console.error('所有 Chart.js CDN 都加载失败');
+                alert('图表库加载失败，部分功能将不可用。请检查网络连接。');
+            };
+            document.head.appendChild(script);
+        }
+    </script>
+    <!-- 引入外部 CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/voice_style.css') }}">
+</head>
+<body class="bg-gray-100 text-gray-900">
+
+<div class="flex h-screen">
+    <!-- 侧边导航栏 -->
+    <nav class="w-64 h-full bg-gray-900 text-white flex flex-col fixed shadow-lg">
+        <div class="flex items-center justify-center p-6 border-b border-gray-700">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-indigo-400 mr-3" viewBox="0 0 20 20"
+                 fill="currentColor">
+                <path d="M18 3a1 1 0 00-1.447-.894L8.763 6.586A1 1 0 008 7.482V13a1 1 0 001.447.894l8.789-4.414A1 1 0 0018 8.518V3zM7 7a1 1 0 010-2h-1a1 1 0 01-1-1V3a1 1 0 00-2 0v1a1 1 0 011 1H1a1 1 0 000 2h1a1 1 0 011 1v1a1 1 0 002 0V9a1 1 0 011-1h1z"/>
+            </svg>
+            <span class="text-lg font-semibold">音视频生成全景看板</span>
+        </div>
+        <ul class="flex-1 py-4">
+
+            <!-- 将行业动态放在第一位 -->
+            <li>
+                <a href="#" id="nav-market" onclick="app.navigateTo('market')"
+                   class="nav-link flex items-center px-6 py-3 text-gray-300 hover:bg-gray-700 hover:text-white bg-gray-700 text-white">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-3" viewBox="0 0 20 20"
+                         fill="currentColor">
+                        <path fill-rule="evenodd"
+                              d="M12 7a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0V8.414l-4.293 4.293a1 1 0 01-1.414 0L8 10.414l-4.293 4.293a1 1 0 01-1.414-1.414l5-5a1 1 0 011.414 0L11 10.586 14.586 7H12z"
+                              clip-rule="evenodd"/>
+                    </svg>
+                    音视频生成行业动态信息
+                </a>
+            </li>
+
+            <li>
+                <a href="#" id="nav-dashboard" onclick="app.navigateTo('dashboard')"
+                   class="nav-link flex items-center px-6 py-3 text-gray-300 hover:bg-gray-700 hover:text-white">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-3" viewBox="0 0 20 20"
+                         fill="currentColor">
+                        <path d="M2 10a8 8 0 018-8v8h8a8 8 0 11-16 0z"/>
+                        <path d="M12 2.252A8.014 8.014 0 0117.748 8H12V2.252z"/>
+                    </svg>
+                    音库数据竞争力分析
+                </a>
+            </li>
+                        <li>
+                            <a href="#" id="nav-list" onclick="app.navigateTo('list')"
+                               class="nav-link flex items-center px-6 py-3 text-gray-300 hover:bg-gray-700 hover:text-white">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-3" viewBox="0 0 20 20"
+                                     fill="currentColor">
+                                    <path fill-rule="evenodd"
+                                          d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z"
+                                          clip-rule="evenodd"/>
+                                </svg>
+                                音库资源列表
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#" id="nav-competitor" onclick="app.navigateTo('competitor')"
+                               class="nav-link flex items-center px-6 py-3 text-gray-300 hover:bg-gray-700 hover:text-white">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-3" viewBox="0 0 20 20"
+                                     fill="currentColor">
+                                    <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
+                                          clip-rule="evenodd"/>
+                                    <path fill-rule="evenodd"
+                                          d="M16.707 12.293a1 1 0 010 1.414l-1 1a1 1 0 11-1.414-1.414l1-1a1 1 0 011.414 0zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM14.293 16.707a1 1 0 011.414 0l1 1a1 1 0 01-1.414 1.414l-1-1a1 1 0 010-1.414zM18 14a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1z"
+                                          clip-rule="evenodd"/>
+                                </svg>
+                                竞品音库对比
+                            </a>
+                        </li>
+<!--             新增 TTS 导航项 -->
+            <li>
+                <a href="#" id="nav-tts" onclick="app.navigateTo('tts')"
+                   class="nav-link flex items-center px-6 py-3 text-gray-300 hover:bg-gray-700 hover:text-white">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-3" viewBox="0 0 20 20"
+                         fill="currentColor">
+                        <path fill-rule="evenodd"
+                              d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 015 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z"
+                              clip-rule="evenodd"/>
+                    </svg>
+                    语音合成市场监控
+                </a>
+            </li>
+
+        </ul>
+    </nav>
+
+    <!-- 主内容区 -->
+    <main class="flex-1 ml-64 h-screen overflow-y-auto">
+        <!-- 顶部栏 -->
+        <header class="bg-white shadow-sm sticky top-0 z-30 flex items-center justify-between h-16 px-6">
+            <div class="text-lg font-semibold text-gray-800" id="pageTitle">资源分布看板</div>
+            <div class="flex items-center space-x-4">
+                <button class="p-2 text-gray-500 bg-gray-100 rounded-full hover:bg-gray-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 16a3 3 0 01-3-3h6a3 3 0 01-3 3z"/>
+                    </svg>
+                </button>
+                <img src="https://placehold.co/40x40/6366f1/ffffff?text=U" alt="User Avatar"
+                     class="h-10 w-10 rounded-full object-cover border-2 border-indigo-500">
+            </div>
+        </header>
+
+        <!-- 页面内容 -->
+        <div class="p-6 md:p-8">
+
+
+            <!--
+              ============================================================
+              行业动态信息页面
+              ============================================================
+            -->
+            <div id="page-market" class="hidden">
+                <!-- 行业动态内容将通过 JS 动态加载 -->
+                <div id="market-container" class="p-6">
+                    <div class="text-center py-8">
+                        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto"></div>
+                        <p class="mt-4 text-gray-600">加载行业动态信息...</p>
+                    </div>
+                </div>
+            </div>
+
+
+            <!--
+              ============================================================
+              看板页面 (Dashboard)
+              ============================================================
+            -->
+
+            <div id="page-dashboard">
+                <!-- 顶部KPI -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-medium text-gray-500">音库总数量</span>
+                            <span class="text-green-500 p-2 bg-green-100 rounded-full">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none"
+                                         viewBox="0 0 24 24" stroke="currentColor">
+                                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M3 15a4 4 0 004 4h9a5 5 0 005-5V8a.5.5 0 00-.5-.5h-14a.5.5 0 00-.5.5v7z"/>
+                                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M17 3H7a2 2 0 00-2 2v2"/>
+                                    </svg>
+                                </span>
+                        </div>
+                        <div class="mt-2 text-3xl font-bold text-gray-800" id="kpi-total-count">0</div>
+                        <div class="text-sm text-gray-400 mt-1">个音库</div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-medium text-gray-500">音库总时长</span>
+                            <span class="text-indigo-500 p-2 bg-indigo-100 rounded-full">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none"
+                                         viewBox="0 0 24 24" stroke="currentColor">
+                                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    </svg>
+                                </span>
+                        </div>
+                        <div class="mt-2 text-3xl font-bold text-gray-800" id="kpi-total-duration">0</div>
+                        <div class="text-sm text-gray-400 mt-1">小时</div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-medium text-gray-500">音库总成本 (估)</span>
+                            <span class="text-red-500 p-2 bg-red-100 rounded-full">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none"
+                                         viewBox="0 0 24 24" stroke="currentColor">
+                                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3-.895 3-2-1.343-2-3-2zM12 8V6m0 4v2m0-6a2 2 0 100 4 2 2 0 000-4z"/>
+                                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M13.5 12c.118.66.17 1.334.17 2a3.5 3.5 0 01-3.5 3.5 3.5 3.5 0 01-3.5-3.5 3.5 3.5 0 013.33-3.499L12 8.333V6m1.5 6V6"/>
+                                    </svg>
+                                </span>
+                        </div>
+                        <div class="mt-2 text-3xl font-bold text-gray-800" id="kpi-total-cost">¥0</div>
+                        <div class="text-sm text-gray-400 mt-1">万元</div>
+                    </div>
+                </div>
+
+
+                <!-- 新增：音库竞争力雷达图（单独占一横排） -->
+                <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200 mb-8">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4">音库竞争力雷达图</h2>
+                    <div class="radar-chart-container">
+                        <canvas id="chart-radar"></canvas>
+                    </div>
+                </div>
+
+
+                <!-- 图表区域 -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-4">语种分布</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-language"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-4">性别分布</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-gender"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-4">年龄分布</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-age"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-4">音色风格</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-style"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-4">语种地域</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-region"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-4">音库能力</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-abilities"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-4">一级应用领域</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-field1"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-4">二级应用领域</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-field2"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-4">版权归属</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-copyright"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-4">制作年份</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-year"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-4">授权情况</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-authorization"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-4">是否签订授权书</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-signed"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!--
+              ============================================================
+              列表页面 (List)
+              ============================================================
+            -->
+            <div id="page-list" class="hidden">
+                <!-- 筛选和操作 -->
+                <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200 mb-6">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <!-- 顶部基础操作 -->
+                        <div class="w-full flex flex-wrap items-center justify-between gap-4">
+                            <div class="flex-1 min-w-[300px]">
+                                <label for="filter-search-name" class="sr-only">搜索音库产品名称</label>
+                                <div class="relative">
+                                    <input type="text" id="filter-search-name"
+                                           class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                           placeholder="搜索音库产品名称...">
+                                    <div class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20"
+                                             fill="currentColor">
+                                            <path fill-rule="evenodd"
+                                                  d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
+                                                  clip-rule="evenodd"/>
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-3">
+                                <button onclick="app.toggleAdvancedFilters()"
+                                        class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 font-medium">
+                                    <span id="filter-toggle-text">高级筛选</span>
+                                    <svg id="filter-toggle-icon" class="inline-block w-4 h-4 ml-1 transition-transform"
+                                         xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd"
+                                              d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                                              clip-rule="evenodd"/>
+                                    </svg>
+                                </button>
+                                <button onclick="app.resetFilters()"
+                                        class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 font-medium">
+                                    重置
+                                </button>
+                                <button onclick="app.applyFilters()"
+                                        class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium">
+                                    查询
+                                </button>
+                                <button onclick="app.openModal(null)"
+                                        class="flex items-center px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1.5" viewBox="0 0 20 20"
+                                         fill="currentColor">
+                                        <path fill-rule="evenodd"
+                                              d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
+                                              clip-rule="evenodd"/>
+                                    </svg>
+                                    新增音库
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 高级筛选 -->
+                    <div id="advanced-filters" class="hidden pt-6 mt-6 border-t border-gray-200">
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <!-- JS 会动态填充所有筛选器 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 数据列表 -->
+                <div class="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    发音人代号
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    音库产品名称
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    语种
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    语种地域
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    性别
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    年龄
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    音色风格
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    一级应用领域
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    二级应用领域
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    总时长
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    操作
+                                </th>
+                            </tr>
+                            </thead>
+                            <tbody id="data-table-body" class="bg-white divide-y divide-gray-200">
+                            <!-- 数据行将通过 JS 插入 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!--
+              ============================================================
+              详情页面 (Details)
+              ============================================================
+            -->
+            <div id="page-details" class="hidden">
+                <div class="bg-white p-6 md:p-8 rounded-xl shadow-lg border border-gray-200">
+                    <!-- 详情页头部 -->
+                    <div class="flex items-center justify-between pb-4 border-b border-gray-200 mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800" id="detail-productName">音库详情</h2>
+                        <button onclick="app.navigateTo('list')"
+                                class="flex items-center px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 font-medium">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1.5" viewBox="0 0 20 20"
+                                 fill="currentColor">
+                                <path fill-rule="evenodd"
+                                      d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z"
+                                      clip-rule="evenodd"/>
+                            </svg>
+                            返回列表
+                        </button>
+                    </div>
+
+                    <!-- Demo 播放器 -->
+                    <div class="mb-8">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-3">音库 Demo 试听</h3>
+                        <audio id="detail-demoAudio" controls class="w-full rounded-lg" preload="none">
+                            <source src="" type="audio/mpeg">
+                            您的浏览器不支持 audio 标签。
+                        </audio>
+                    </div>
+
+                    <!-- 详情网格 -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
+                        <div class="col-span-1 md:col-span-3"><h3
+                                class="text-lg font-semibold text-gray-700 border-b pb-2 mb-2">基础信息</h3></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">发音人代号:</span> <span
+                                id="detail-speakerId"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">发音人真名:</span> <span
+                                id="detail-speakerName"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">音库产品名称:</span> <span
+                                id="detail-productName-sub"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">业务音库名称:</span> <span
+                                id="detail-businessName"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">语种:</span> <span
+                                id="detail-language"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">语种地域:</span> <span
+                                id="detail-region"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">性别:</span> <span
+                                id="detail-gender"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">年龄:</span> <span
+                                id="detail-age"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">音色风格:</span> <span
+                                id="detail-style"></span></div>
+
+                        <div class="col-span-1 md:col-span-3 mt-4"><h3
+                                class="text-lg font-semibold text-gray-700 border-b pb-2 mb-2">能力与数据</h3></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">音库能力:</span> <span
+                                id="detail-abilities"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">能力对应时长:</span> <span
+                                id="detail-abilityDuration"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">能力对应句子数:</span> <span
+                                id="detail-abilitySentences"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">音库数据总时长:</span> <span
+                                id="detail-totalDuration"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">音库句子总个数:</span> <span
+                                id="detail-totalSentences"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">数据存储位置:</span> <a
+                                id="detail-storageUrl" href="#" target="_blank" class="text-indigo-600 hover:underline">点击查看</a>
+                        </div>
+
+                        <div class="col-span-1 md:col-span-3 mt-4"><h3
+                                class="text-lg font-semibold text-gray-700 border-b pb-2 mb-2">应用与制作</h3></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">一级应用领域:</span> <span
+                                id="detail-field1"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">二级应用领域:</span> <span
+                                id="detail-field2"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">音库制作方式:</span> <span
+                                id="detail-method"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">音库形式:</span> <span
+                                id="detail-type"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">项目名称:</span> <span
+                                id="detail-projectName"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">数据复用情况:</span> <span
+                                id="detail-reuse"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">单位成本(元/h):</span> <span
+                                id="detail-costPerHour"></span></div>
+
+                        <div class="col-span-1 md:col-span-3 mt-4"><h3
+                                class="text-lg font-semibold text-gray-700 border-b pb-2 mb-2">版权与来源</h3></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">版权归属:</span> <span
+                                id="detail-copyright"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">制作年份:</span> <span
+                                id="detail-year"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">授权情况:</span> <span
+                                id="detail-authorization"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">是否签订授权书:</span> <span
+                                id="detail-signed"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">数据来源:</span> <span
+                                id="detail-source"></span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!--
+              ============================================================
+              竞品看板页面 (Competitor)
+              ============================================================
+            -->
+            <div id="page-competitor" class="hidden">
+<!--                &lt;!&ndash; 1. 雷达图 &ndash;&gt;-->
+<!--                <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200 mb-6">-->
+<!--                    <h2 class="text-xl font-bold text-gray-800 mb-4">音库竞争力雷达图</h2>-->
+<!--                    <div class="radar-chart-container">-->
+<!--                        <canvas id="chart-radar"></canvas>-->
+<!--                    </div>-->
+<!--                </div>-->
+
+                <!-- 2. 筛选和操作 -->
+                <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200 mb-6">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <!-- 顶部基础操作 -->
+                        <div class="w-full flex flex-wrap items-center justify-between gap-4">
+                            <div class="flex-1 min-w-[300px]">
+                                <label for="filter-competitor-search-name" class="sr-only">搜索竞品音库</label>
+                                <div class="relative">
+                                    <input type="text" id="filter-competitor-search-name"
+                                           class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                           placeholder="搜索竞品音库产品名称...">
+                                    <div class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20"
+                                             fill="currentColor">
+                                            <path fill-rule="evenodd"
+                                                  d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
+                                                  clip-rule="evenodd"/>
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-3">
+                                <button onclick="app.toggleCompetitorAdvancedFilters()"
+                                        class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 font-medium">
+                                    <span id="filter-competitor-toggle-text">高级筛选</span>
+                                    <svg id="filter-competitor-toggle-icon"
+                                         class="inline-block w-4 h-4 ml-1 transition-transform"
+                                         xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd"
+                                              d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                                              clip-rule="evenodd"/>
+                                    </svg>
+                                </button>
+                                <button onclick="app.resetCompetitorFilters()"
+                                        class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 font-medium">
+                                    重置
+                                </button>
+                                <button onclick="app.applyCompetitorFilters()"
+                                        class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium">
+                                    查询
+                                </button>
+                                <button onclick="app.openCompetitorModal(null)"
+                                        class="flex items-center px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1.5" viewBox="0 0 20 20"
+                                         fill="currentColor">
+                                        <path fill-rule="evenodd"
+                                              d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
+                                              clip-rule="evenodd"/>
+                                    </svg>
+                                    新增竞品
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 竞品高级筛选 -->
+                    <div id="advanced-filters-competitor" class="hidden pt-6 mt-6 border-t border-gray-200">
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <!-- JS 会动态填充所有竞品筛选器 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. 竞品数据列表 -->
+                <div class="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    音库产品名称
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    语种
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    语种地域
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    性别
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    年龄
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    音色风格
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    音库能力
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    一级应用领域
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    二级应用领域
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    操作
+                                </th>
+                            </tr>
+                            </thead>
+                            <tbody id="competitor-data-table-body" class="bg-white divide-y divide-gray-200">
+                            <!-- 竞品数据行将通过 JS 插入 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!--
+              ============================================================
+              竞品详情页面 (Competitor Details)
+              ============================================================
+            -->
+            <div id="page-details-competitor" class="hidden">
+                <div class="bg-white p-6 md:p-8 rounded-xl shadow-lg border border-gray-200">
+                    <!-- 详情页头部 -->
+                    <div class="flex items-center justify-between pb-4 border-b border-gray-200 mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800" id="detail-competitor-productName">
+                            竞品音库详情</h2>
+                        <button onclick="app.navigateTo('competitor')"
+                                class="flex items-center px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 font-medium">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1.5" viewBox="0 0 20 20"
+                                 fill="currentColor">
+                                <path fill-rule="evenodd"
+                                      d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z"
+                                      clip-rule="evenodd"/>
+                            </svg>
+                            返回竞品列表
+                        </button>
+                    </div>
+
+                    <!-- Demo 播放器 -->
+                    <div class="mb-8">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-3">音库 Demo 试听</h3>
+                        <audio id="detail-competitor-demoAudio" controls class="w-full rounded-lg" preload="none">
+                            <source src="" type="audio/mpeg">
+                            您的浏览器不支持 audio 标签。
+                        </audio>
+                    </div>
+
+                    <!-- 详情网格 -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
+                        <div class="col-span-1 md:col-span-3"><h3
+                                class="text-lg font-semibold text-gray-700 border-b pb-2 mb-2">竞品音库信息</h3></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">音库产品名称:</span> <span
+                                id="detail-competitor-productName-sub"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">语种:</span> <span
+                                id="detail-competitor-language"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">语种地域:</span> <span
+                                id="detail-competitor-region"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">性别:</span> <span
+                                id="detail-competitor-gender"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">年龄:</span> <span
+                                id="detail-competitor-age"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">音色风格:</span> <span
+                                id="detail-competitor-style"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">音库能力:</span> <span
+                                id="detail-competitor-abilities"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">一级应用领域:</span> <span
+                                id="detail-competitor-field1"></span></div>
+                        <div class="detail-item"><span class="font-medium text-gray-500">二级应用领域:</span> <span
+                                id="detail-competitor-field2"></span></div>
+                    </div>
+                </div>
+            </div>
+            <!--
+              ============================================================
+              TTS 行业监控页面
+              ============================================================
+            -->
+
+            <div id="page-tts" class="hidden">
+                <!-- TTS 内容将通过 JS 动态加载 -->
+                <div id="tts-container" class="p-6">
+                    <div class="text-center py-8">
+                        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto"></div>
+                        <p class="mt-4 text-gray-600">加载 TTS 监控面板...</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>
+
+<!--
+  ============================================================
+  (我方) 新增/编辑 弹窗 (Modal)
+  ============================================================
+-->
+<div id="modal" class="fixed inset-0 bg-gray-600 bg-opacity-75 flex items-center justify-center z-50 hidden p-4">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-5xl max-h-[95vh] flex flex-col">
+        <!-- Modal Header -->
+        <div class="flex items-center justify-between p-5 border-b border-gray-200">
+            <h3 class="text-xl font-semibold text-gray-800" id="modal-title">新增音库</h3>
+            <button onclick="app.closeModal()" class="text-gray-400 hover:text-gray-600">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                     stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <!-- Modal Body -->
+        <form id="modal-form" class="flex-1 overflow-y-auto p-6">
+            <input type="hidden" id="form-id">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4">
+                <!-- 动态表单字段将插入这里 -->
+            </div>
+        </form>
+        <!-- Modal Footer -->
+        <div class="flex items-center justify-end p-5 border-t border-gray-200 space-x-3">
+            <button onclick="app.closeModal()"
+                    class="px-6 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 font-medium">
+                取消
+            </button>
+            <button onclick="app.saveItem()"
+                    class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium">
+                保存
+            </button>
+        </div>
+    </div>
+</div>
+
+<!--
+  ============================================================
+  (竞品) 新增/编辑 弹窗 (Competitor Modal)
+  ============================================================
+-->
+<div id="modal-competitor"
+     class="fixed inset-0 bg-gray-600 bg-opacity-75 flex items-center justify-center z-50 hidden p-4">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[95vh] flex flex-col">
+        <!-- Modal Header -->
+        <div class="flex items-center justify-between p-5 border-b border-gray-200">
+            <h3 class="text-xl font-semibold text-gray-800" id="modal-competitor-title">新增竞品音库</h3>
+            <button onclick="app.closeCompetitorModal()" class="text-gray-400 hover:text-gray-600">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                     stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <!-- Modal Body -->
+        <form id="modal-competitor-form" class="flex-1 overflow-y-auto p-6">
+            <input type="hidden" id="form-competitor-id">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4">
+                <!-- 竞品动态表单字段将插入这里 -->
+            </div>
+        </form>
+        <!-- Modal Footer -->
+        <div class="flex items-center justify-end p-5 border-t border-gray-200 space-x-3">
+            <button onclick="app.closeCompetitorModal()"
+                    class="px-6 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 font-medium">
+                取消
+            </button>
+            <button onclick="app.saveCompetitorItem()"
+                    class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium">
+                保存
+            </button>
+        </div>
+    </div>
+</div>
+
+
+<!--
+  ============================================================
+  datalist (用于联想推荐)
+  ============================================================
+-->
+<div id="datalists-container">
+    <!-- Datalists 将通过 JS 动态填充 -->
+</div>
+<div id="datalists-competitor-container">
+    <!-- Competitor Datalists 将通过 JS 动态填充 -->
+</div>
+
+<!-- 引入外部 JavaScript 文件 -->
+<!-- 在 voice.html 的底部，确保正确的加载顺序 -->
+<script src="{{ url_for('static', filename='js/market_integration.js') }}"></script>
+<script src="{{ url_for('static', filename='js/voice_app.js') }}"></script>
+<script src="{{ url_for('static', filename='js/tts_integration.js') }}"></script>
+</body>
+</html>
